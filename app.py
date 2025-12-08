@@ -14,7 +14,7 @@ COLORS = {
     "dark_teal": "#264653",
     "teal": "#2a9d8f",
     "yellow": "#e9c46a",
-    "orange": "#f4a261",
+    "orange": "#FF8000",      # ★ 更新：修正為您指定的鮮豔橘色
     "red": "#e76f51",
     "bg_light": "#f8f9fa"
 }
@@ -28,25 +28,64 @@ st.markdown(f"""
         color: {COLORS['dark_teal']};
     }}
     
-    /* 側邊欄優化 */
+    /* 側邊欄背景 */
     section[data-testid="stSidebar"] {{
         background-color: {COLORS['dark_teal']};
     }}
+    
+    /* 側邊欄 H1-H3 標題 */
     section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] h2, section[data-testid="stSidebar"] h3 {{
         color: {COLORS['yellow']} !important;
     }}
+    
+    /* 側邊欄一般文字 (預設白色) */
     section[data-testid="stSidebar"] p, section[data-testid="stSidebar"] label {{
         color: white !important;
         font-size: 1.1rem !important;
     }}
     
-    /* 輸入框圓角化 */
-    .stTextInput input, .stSelectbox div[data-baseweb="select"] > div {{
+    /* ★★★ 修正 1：側邊欄 Expander (收合選單) 標題顏色 ★★★ */
+    /* 強制將「模式選擇」與「測驗設定」標題改為橘色 */
+    section[data-testid="stSidebar"] .streamlit-expanderHeader p,
+    section[data-testid="stSidebar"] .streamlit-expanderHeader span {{
+        color: {COLORS['orange']} !important;
+        font-weight: bold !important;
+    }}
+    /* 修正 Expander 的箭頭圖示也為橘色 */
+    section[data-testid="stSidebar"] .streamlit-expanderHeader svg {{
+        fill: {COLORS['orange']} !important;
+    }}
+
+    /* ★★★ 修正 2：側邊欄 下拉選單(Selectbox) 與 輸入框(Input) ★★★ */
+    /* 設定未展開時的顯示文字為橘色，背景白色 */
+    section[data-testid="stSidebar"] div[data-baseweb="select"] > div,
+    section[data-testid="stSidebar"] input {{
+        background-color: white !important;
+        color: {COLORS['orange']} !important;
+        border: 2px solid {COLORS['orange']} !important; /* 加個橘色邊框讓它更明顯 */
+        border-radius: 12px;
+    }}
+    
+    /* 設定下拉選單的箭頭顏色 */
+    section[data-testid="stSidebar"] div[data-baseweb="select"] svg {{
+        fill: {COLORS['orange']} !important;
+    }}
+
+    /* ★★★ 修正 3：下拉選單展開後的選項文字 (Popover) ★★★ */
+    /* 這是關鍵：讓選單拉下來後的選項文字也是橘色 (或深色以免白底白字) */
+    div[data-baseweb="popover"] li div, 
+    div[data-baseweb="popover"] div {{
+        color: {COLORS['orange']} !important; 
+        font-weight: bold;
+    }}
+    
+    /* 主畫面輸入框圓角化 (不影響側邊欄的設定) */
+    .stMain .stTextInput input, .stMain .stSelectbox div[data-baseweb="select"] > div {{
         border-radius: 12px;
         border: 2px solid #e2e8f0;
         padding: 10px;
     }}
-    .stTextInput input:focus {{
+    .stMain .stTextInput input:focus {{
         border-color: {COLORS['teal']};
         box-shadow: 0 0 0 1px {COLORS['teal']};
     }}
@@ -65,10 +104,8 @@ st.markdown(f"""
         color: {COLORS['red']};
     }}
     
-    /* 特殊按鈕類別 - 需要透過 key 識別或是特定位置 */
-    
-    /* Expander (卡片) 優化 */
-    .streamlit-expanderHeader {{
+    /* Expander (卡片) 優化 - 這是主畫面的設定 */
+    .stMain .streamlit-expanderHeader {{
         background-color: white;
         border-radius: 10px;
         border: 1px solid #eee;
