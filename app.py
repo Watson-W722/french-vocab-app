@@ -9,7 +9,7 @@ import re
 # ==========================================
 st.set_page_config(page_title="法語助手 - Blue Edition", page_icon="🇫🇷", layout="wide")
 
-# 更新：使用您上傳圖片中的藍色系色票，並加入橘色
+# 更新：使用您上傳圖片中的藍色系色票
 COLORS = {
     "dark_blue": "#123F68",   # Color 01 (側邊欄背景、主要文字)
     "blue": "#0D5897",        # Color 02 (主要按鈕)
@@ -18,7 +18,7 @@ COLORS = {
     "bg_light": "#E2EFFC",    # Color 05 (網頁背景)
     "white": "#FFFFFF",
     "red": "#E76F51",         # 錯誤提示色
-    "orange": "#FF8000"       # ★ 新增：您指定的橘色
+    "orange": "#FF8000"       # ★ 新增：使用者指定的橘色 (用於側邊欄標題)
 }
 
 # 注入自定義 CSS
@@ -35,59 +35,51 @@ st.markdown(f"""
         background-color: {COLORS['dark_blue']};
     }}
     
-    /* 側邊欄標題顏色 (H1-H3) - 使用淺藍色點綴 */
-    section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] h2 {{
+    /* 側邊欄標題顏色 (H1-H3) */
+    section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] h2, section[data-testid="stSidebar"] h3 {{
         color: {COLORS['pale_blue']} !important;
     }}
     
-    /* 側邊欄一般文字 (說明文字) - 設為白色以利閱讀 */
+    /* 側邊欄一般文字 (Label, p) - 設為白色以利閱讀 */
+    /* 注意：這會影響到所有側邊欄文字，包含 Expander 內的文字，所以下面需要覆寫 Expander 的設定 */
     section[data-testid="stSidebar"] p, section[data-testid="stSidebar"] label, section[data-testid="stSidebar"] span {{
-        color: {COLORS['white']};
-        font-size: 1.05rem;
+        color: {COLORS['white']} !important;
+        font-size: 1.05rem !important;
     }}
 
     /* ★★★ 關鍵修正 1：側邊欄內的 Expander (收合選單) 標題顏色 ★★★ */
-    /* 強制將「模式選擇」與「測驗設定」這些標題改為橘色 (#FF8000) */
-    /* 使用更精確的選擇器來覆蓋預設樣式 */
+    /* 強制將「模式選擇」與「測驗設定」這些標題改為橘色，並覆寫上面的白色設定 */
     section[data-testid="stSidebar"] .streamlit-expanderHeader p, 
-    section[data-testid="stSidebar"] .streamlit-expanderHeader span,
-    section[data-testid="stSidebar"] .streamlit-expanderHeader {{
-        color: {COLORS['orange']} !important; 
-        font-weight: bold !important;
-        font-size: 1.1rem !important;
+    section[data-testid="stSidebar"] .streamlit-expanderHeader span {{
+        color: {COLORS['orange']} !important;
+        font-weight: bold;
     }}
-    
     /* 修正 Expander 的箭頭圖示顏色也為橘色 */
     section[data-testid="stSidebar"] .streamlit-expanderHeader svg {{
         fill: {COLORS['orange']} !important;
     }}
-    
-    /* 確保 Expander 展開後的背景不會讓橘色字看不清楚 (保持白色背景) */
-    section[data-testid="stSidebar"] .streamlit-expanderContent {{
-        background-color: transparent !important;
-        color: {COLORS['white']} !important;
-    }}
 
-    /* ★★★ 關鍵修正 2：下拉選單 (Selectbox) 與 輸入框 (Input) ★★★ */
-    /* 1. 未點擊時的顯示框：白底深藍字 */
-    section[data-testid="stSidebar"] div[data-baseweb="select"] > div,
+    /* ★★★ 關鍵修正 2：側邊欄內的「輸入框」與「下拉選單」文字顏色 ★★★ */
+    /* 強制將輸入框內的文字改回深藍色，避免白字配白底看不見 */
+    section[data-testid="stSidebar"] div[data-baseweb="select"] div,
     section[data-testid="stSidebar"] input {{
-        background-color: {COLORS['white']} !important;
-        color: {COLORS['dark_blue']} !important;
-        border-radius: 12px;
-        border: 2px solid {COLORS['pale_blue']};
-    }}
-    
-    /* 2. 下拉後的選單列表 (Popover) - 這是關鍵，必須針對 data-baseweb="popover" 設定 */
-    /* 確保下拉後的選項是深色字，不然會變成白字配白底 */
-    div[data-baseweb="popover"] li, 
-    div[data-baseweb="popover"] div {{
         color: {COLORS['dark_blue']} !important;
     }}
-    
     /* 修正下拉選單的箭頭圖示顏色 */
     section[data-testid="stSidebar"] div[data-baseweb="select"] svg {{
         fill: {COLORS['dark_blue']} !important;
+    }}
+    
+    /* --- 輸入元件優化 (Rounded Inputs) --- */
+    .stTextInput input, .stSelectbox div[data-baseweb="select"] > div {{
+        border-radius: 12px;
+        border: 2px solid {COLORS['pale_blue']}; /* 淺藍邊框 */
+        padding: 10px;
+        background-color: {COLORS['white']};
+    }}
+    .stTextInput input:focus {{
+        border-color: {COLORS['blue']};
+        box-shadow: 0 0 0 1px {COLORS['blue']};
     }}
     
     /* --- 按鈕樣式 (Primary - Blue) --- */
@@ -105,14 +97,19 @@ st.markdown(f"""
         border-color: {COLORS['blue']};
         color: {COLORS['white']};
     }}
+    div.stButton > button:active {{
+        transform: scale(0.98);
+    }}
     
-    /* --- 主畫面單字卡 (Expander) 優化 --- */
-    /* 這是影響右側主畫面的，保持深藍字 */
-    .stMain .streamlit-expanderHeader {{
+    /* --- Expander (卡片) 優化 --- */
+    /* 這是全域設定，主要影響主畫面的單字卡 */
+    .streamlit-expanderHeader {{
         background-color: {COLORS['white']};
         border-radius: 10px;
         border: 1px solid {COLORS['pale_blue']};
-        color: {COLORS['dark_blue']} !important;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: {COLORS['dark_blue']};
     }}
     
     /* --- 進度條顏色 --- */
@@ -267,10 +264,9 @@ def restart_quiz_with_mistakes():
 # ==========================================
 with st.sidebar:
     st.title("🇫🇷 法語助手")
-    # 修正錯誤：使用 COLORS['orange'] 而不是 COLORS['#FF8000']
+    # 這裡使用新定義的 orange
     st.markdown(f"<p style='color:{COLORS['orange']}; font-size:0.9rem;'>Blue Edition 2024</p>", unsafe_allow_html=True)
     
-    # 這裡的標題會被 CSS 強制轉為橘色
     with st.expander("📌 模式選擇 (Mode)", expanded=True):
         mode = st.radio(
             "請選擇功能",
@@ -281,10 +277,12 @@ with st.sidebar:
     st.markdown("---")
     st.subheader("📊 題庫狀態")
     total_words = len(df)
-    st.markdown(f"<h3 style='color:{COLORS['orange']}; margin:0;'>{total_words} <span style='font-size:0.8rem; opacity:0.8; color:{COLORS['white']}'>words</span></h3>", unsafe_allow_html=True)
+    # 題庫狀態的數字也使用橘色強調
+    st.markdown(f"<h3 style='color:{COLORS['orange']}; margin:0;'>{total_words} <span style='font-size:0.8rem; opacity:0.8'>words</span></h3>", unsafe_allow_html=True)
     
     if mode == "📝 測驗挑戰":
         with st.expander("⚙️ 測驗設定", expanded=True):
+            # 這裡的文字現在應該可以清楚看見了
             quiz_type = st.selectbox(
                 "測驗類型",
                 ["(1) 單字拚寫 (看中文寫法文)", "(2) 單字填空 (挖空練習)", "(3) 例句填空"]
@@ -315,12 +313,13 @@ if mode == "📖 單字卡列表":
     st.markdown(f"<p style='color:{COLORS['dark_blue']}; opacity:0.7'>顯示 {len(filtered_df)} 筆資料</p>", unsafe_allow_html=True)
 
     for index, row in filtered_df.iterrows():
+        # 配色邏輯：名詞用深藍，動詞用亮藍，其他用淺藍
         if 'n' in row['POS']:
             pos_color = COLORS['dark_blue']
             bg_badge = COLORS['pale_blue']
         elif 'v' in row['POS']:
             pos_color = COLORS['blue']
-            bg_badge = "#E3F2FD" 
+            bg_badge = "#E3F2FD" # 淺藍背景
         else:
             pos_color = "#555"
             bg_badge = "#F5F5F5"
@@ -357,6 +356,7 @@ elif mode == "📝 測驗挑戰":
         
         st.title("🎉 測驗完成！")
         
+        # 藍色系成績看板
         st.markdown(f"""
         <div style="background: linear-gradient(135deg, {COLORS['blue']}, {COLORS['dark_blue']}); 
                     padding: 30px; border-radius: 20px; color: white; text-align: center; margin-bottom: 30px; box-shadow: 0 10px 20px rgba(18, 63, 104, 0.2);">
@@ -399,6 +399,7 @@ elif mode == "📝 測驗挑戰":
         col_info1.markdown(f"**第 {state['current_index'] + 1} / {len(state['questions'])} 題**")
         col_info2.markdown(f"<div style='text-align:right; color:{COLORS['blue']}; font-weight:bold;'>Score: {state['score']}</div>", unsafe_allow_html=True)
 
+        # 題目卡片
         st.markdown(f"""
         <div style="background-color: {COLORS['white']}; border: 2px solid {COLORS['pale_blue']}; border-radius: 20px; padding: 40px; text-align: center; margin: 20px 0; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
             <p style="color: {COLORS['light_blue']}; font-weight: bold; letter-spacing: 2px; font-size: 0.9rem;">QUESTION</p>
