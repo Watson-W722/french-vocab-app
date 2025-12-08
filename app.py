@@ -132,7 +132,7 @@ def load_data(use_mock=True):
 
 # ------------------------------------
 # 設定：是否使用假資料 (測試完成後改成 False)
-USE_MOCK_DATA = True 
+USE_MOCK_DATA = False 
 # ------------------------------------
 
 df = load_data(USE_MOCK_DATA)
@@ -273,6 +273,13 @@ with st.sidebar:
         st.markdown("<br>", unsafe_allow_html=True) # 增加一點間距
         if st.button("🚀 開始測驗", type="primary"):
             start_quiz(df, quiz_type, num_q)
+
+    # 3. 測試用重置按鈕 (增加於底部)
+    st.markdown("---")
+    # 此按鈕功能為清空所有狀態，相當於 F5 重新整理，方便測試後清空紀錄
+    if st.button("🗑️ 重置系統狀態 (Reset)"):
+        st.session_state.clear()
+        st.rerun()
 
 # ==========================================
 # 6. 主畫面邏輯
