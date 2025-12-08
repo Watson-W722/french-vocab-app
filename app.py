@@ -1,286 +1,427 @@
 import streamlit as st
 import pandas as pd
 import random
-# import io
+import time
+import re
 
 # ==========================================
-# 1. 初始化設定與資料準備
+# 1. 設定與 CSS 樣式 (Design System)
 # ==========================================
-st.set_page_config(page_title="法文單字特訓 B1", page_icon="🇫🇷", layout="centered")
+st.set_page_config(page_title="法語助手 - Design Edition", page_icon="🇫🇷", layout="wide")
 
-# 👇 請將這裡換成您剛剛從 Google Sheet "發布到網路" 取得的 CSV 連結
-# 注意：連結結尾通常會是 output=csv
-SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRFpzDCLgsCywmm_3384RrsGKFwMW9ihBJdB3bgWX7wSgO5vOCfo_IL-6Yz1zJWH5zkTlItgUyPM0xD/pub?gid=0&single=true&output=csv"
+# 定義色票 (配合您的圖片)
+COLORS = {
+    "dark_teal": "#264653",
+    "teal": "#2a9d8f",
+    "yellow": "#e9c46a",
+    "orange": "#f4a261",
+    "red": "#e76f51",
+    "bg_light": "#f8f9fa"
+}
 
-# ttl=600 表示資料會快取 600 秒 (10分鐘)。
-# 超過時間後，若有人重新整理頁面，Streamlit 就會去 Google Sheet 抓最新資料。
-@st.cache_data(ttl=600)
-def load_data():
+# 注入自定義 CSS
+st.markdown(f"""
+<style>
+    /* 全域字體與背景 */
+    .stApp {{
+        background-color: {COLORS['bg_light']};
+        color: {COLORS['dark_teal']};
+    }}
+    
+    /* 側邊欄優化 */
+    section[data-testid="stSidebar"] {{
+        background-color: {COLORS['dark_teal']};
+    }}
+    section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] h2, section[data-testid="stSidebar"] h3 {{
+        color: {COLORS['yellow']} !important;
+    }}
+    section[data-testid="stSidebar"] p, section[data-testid="stSidebar"] label {{
+        color: white !important;
+        font-size: 1.1rem !important;
+    }}
+    
+    /* 輸入框圓角化 */
+    .stTextInput input, .stSelectbox div[data-baseweb="select"] > div {{
+        border-radius: 12px;
+        border: 2px solid #e2e8f0;
+        padding: 10px;
+    }}
+    .stTextInput input:focus {{
+        border-color: {COLORS['teal']};
+        box-shadow: 0 0 0 1px {COLORS['teal']};
+    }}
+    
+    /* 按鈕樣式 (Primary - Teal) */
+    div.stButton > button {{
+        width: 100%;
+        border-radius: 12px;
+        font-weight: bold;
+        border: 2px solid {COLORS['dark_teal']};
+        color: {COLORS['dark_teal']};
+        transition: all 0.3s;
+    }}
+    div.stButton > button:hover {{
+        border-color: {COLORS['red']};
+        color: {COLORS['red']};
+    }}
+    
+    /* 特殊按鈕類別 - 需要透過 key 識別或是特定位置 */
+    
+    /* Expander (卡片) 優化 */
+    .streamlit-expanderHeader {{
+        background-color: white;
+        border-radius: 10px;
+        border: 1px solid #eee;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: {COLORS['dark_teal']};
+    }}
+    
+    /* 進度條顏色 */
+    .stProgress > div > div > div > div {{
+        background-image: linear-gradient(to right, {COLORS['teal']}, {COLORS['yellow']});
+    }}
+    
+</style>
+""", unsafe_allow_html=True)
+
+# ==========================================
+# 2. 資料處理與 Google Sheets 連線
+# ==========================================
+
+# 模擬資料 (若還沒連上 Google Sheets 先用這個測試)
+def get_mock_data():
+    data = {
+        "WORD_FRENCH": ["Bonjour", "Manger", "Voiture", "Chat", "Pomme", "Maison", "Livre", "Rouge", "Petit", "Grand"],
+        "POS": ["n.m.", "v.", "n.f.", "n.m.", "n.f.", "n.f.", "n.m.", "adj.", "adj.", "adj."],
+        "DEFINITION_CH": ["早安/你好", "吃", "汽車", "貓", "蘋果", "房子", "書", "紅色的", "小的", "大的"],
+        "EXAMPLE_FULL": [
+            "Bonjour, comment allez-vous?", "Je vais manger une pomme.", "J'ai une voiture rouge.", 
+            "Le chat est noir.", "C'est une pomme.", "Ma maison est grande.", "Je lis un livre.", 
+            "La voiture est rouge.", "Il est petit.", "C'est un grand arbre."
+        ],
+        "EXAMPLE_BLANKED": [
+            "______, comment allez-vous?", "Je vais ______ une pomme.", "J'ai une ______ rouge.",
+            "Le ______ est noir.", "C'est une ______.", "Ma ______ est grande.", "Je lis un ______.",
+            "La voiture est ______.", "Il est ______.", "C'est un ______ arbre."
+        ]
+    }
+    return pd.DataFrame(data)
+
+# 正式連線函式 (使用快取避免延遲)
+@st.cache_data(ttl=600)  # TTL=600秒 (10分鐘) 自動刷新，防止連線過於頻繁
+def load_data(use_mock=True):
+    if use_mock:
+        return get_mock_data()
+    
+    # --- Google Sheets 連線設定區 ---
+    # 實際部署時，請在 .streamlit/secrets.toml 設定您的 GCP 憑證或公開連結
+    # 這裡示範使用 st-gsheets-connection (需在 requirements.txt 加入 st-gsheets-connection)
     try:
-        # 直接從網址讀取 CSV
-        df = pd.read_csv(SHEET_URL)
-        
-        # 簡單的資料驗證：確保必要欄位存在
-        required_columns = ['WORD_FRENCH', 'DEFINITION_CH', 'EXAMPLE_BLANKED', 'BLANK_WORD']
-        if not all(col in df.columns for col in required_columns):
-            st.error("Google Sheet 格式錯誤！請確認欄位名稱是否正確 (WORD_FRENCH, DEFINITION_CH, etc.)")
-            return pd.DataFrame() # 回傳空表避免程式崩潰
-            
+        from streamlit_gsheets import GSheetsConnection
+        conn = st.connection("gsheets", type=GSheetsConnection)
+        # 讀取 Google Sheet (預設讀取第一張工作表)
+        # 記得要在 secrets.toml 中設定 [connections.gsheets] spreadsheet = "您的試算表網址"
+        df = conn.read()
         return df
     except Exception as e:
-        st.error(f"無法讀取 Google Sheet 資料，請檢查連結是否正確。\n錯誤訊息: {e}")
-        return pd.DataFrame()
+        st.error(f"連線 Google Sheets 失敗，切換回測試資料。錯誤: {e}")
+        return get_mock_data()
 
-df = load_data()
+# ------------------------------------
+# 設定：是否使用假資料 (測試完成後改成 False)
+USE_MOCK_DATA = False 
+# ------------------------------------
 
-# 如果讀取失敗或資料表是空的，停止執行後續程式
-if df.empty:
-    st.stop()
+df = load_data(USE_MOCK_DATA)
 
 # ==========================================
-# 2. Session State 管理 (狀態保存)
+# 3. Session State 初始化
 # ==========================================
-if 'missed_words' not in st.session_state:
-    st.session_state['missed_words'] = [] # 儲存錯題的完整 row 資料
-
 if 'quiz_state' not in st.session_state:
-    st.session_state['quiz_state'] = {
-        'active': False,
-        'mode': None,
-        'data': [],
-        'current_index': 0,
-        'score': 0,
-        'answers_history': [], # 紀錄每題對錯
-        'show_feedback': False, # 是否顯示答案階段
-        'last_user_input': ""
+    st.session_state.quiz_state = {
+        'active': False,          # 是否正在測驗中
+        'questions': [],          # 題目列表
+        'current_index': 0,       # 目前第幾題
+        'score': 0,               # 得分
+        'wrong_answers': [],      # 錯題列表 (儲存 row dict)
+        'submitted': False,       # 當前題目是否已送出答案
+        'user_answer': "",        # 使用者輸入
+        'feedback': None,         # 回饋訊息 (True/False, CorrectAnswer)
+        'quiz_type': ""           # 測驗類型
     }
 
 # ==========================================
-# 3. 輔助函式
+# 4. 輔助函式 (Logic)
 # ==========================================
-def reset_quiz(mode, dataset):
-    """初始化測驗"""
-    # 如果題目少於 20 題，就取全部，否則取 20 題
-    sample_size = min(20, len(dataset))
-    if sample_size == 0:
-        st.error("沒有足夠的單字可以進行測驗！")
-        return
 
-    # 隨機抽樣
-    quiz_data = dataset.sample(n=sample_size).reset_index(drop=True)
+def start_quiz(dataset, q_type, num_questions=20):
+    # 隨機選題
+    sample_size = min(len(dataset), num_questions)
+    questions = dataset.sample(n=sample_size).to_dict('records')
     
-    st.session_state['quiz_state'] = {
+    st.session_state.quiz_state = {
         'active': True,
-        'mode': mode,
-        'data': quiz_data,
+        'questions': questions,
         'current_index': 0,
         'score': 0,
-        'answers_history': [],
-        'show_feedback': False,
-        'last_user_input': ""
+        'wrong_answers': [],
+        'submitted': False,
+        'user_answer': "",
+        'feedback': None,
+        'quiz_type': q_type
     }
 
 def mask_word(word):
-    """隨機挖空單字中的字母 (保留首尾字母，中間隨機挖空)"""
-    if len(word) <= 2:
-        return "_" * len(word)
+    """將單字隨機挖空 (保留首尾，中間挖空 50%)"""
+    if len(word) <= 2: return "_" * len(word)
+    chars = list(word)
+    num_to_mask = max(1, int(len(word) * 0.5))
+    # 排除首尾索引
+    indices = list(range(1, len(word) - 1))
+    mask_indices = random.sample(indices, min(len(indices), num_to_mask))
     
-    word_list = list(word)
-    # 隨機選擇要遮蔽的索引 (不含首尾)
-    num_to_mask = max(1, int(len(word) * 0.5)) # 遮蔽約 50%
-    indices = random.sample(range(1, len(word)-1), num_to_mask)
-    
-    for i in indices:
-        word_list[i] = "_"
-    
-    return "".join(word_list)
+    masked_str = ""
+    for i, char in enumerate(word):
+        if i in mask_indices:
+            masked_str += "_"
+        else:
+            masked_str += char
+    return masked_str
 
 def check_answer():
-    """核對答案邏輯"""
-    state = st.session_state['quiz_state']
-    current_row = state['data'].iloc[state['current_index']]
+    state = st.session_state.quiz_state
+    current_q = state['questions'][state['current_index']]
+    user_input = state['user_answer'].strip()
+    correct_answer = current_q['WORD_FRENCH']
     
-    # 取得標準答案 (去除空白、轉小寫)
-    if state['mode'] == 'sentence':
-        correct_ans = str(current_row['BLANK_WORD']).strip().lower()
-    else:
-        correct_ans = str(current_row['WORD_FRENCH']).strip().lower()
-        
-    user_ans = state['last_user_input'].strip().lower()
+    # 簡單的標準化比對 (可選擇是否嚴格比對重音)
+    is_correct = user_input.lower() == correct_answer.lower()
     
-    is_correct = (user_ans == correct_ans)
-    
-    # 更新分數與歷史
     if is_correct:
         state['score'] += 1
-        state['answers_history'].append({'word': current_row['WORD_FRENCH'], 'result': 'Correct'})
-        # 如果是錯題複習模式，答對了就從錯題本移除 (需要比對 WORD_FRENCH)
-        if state['mode'] == 'missed_review':
-            st.session_state['missed_words'] = [
-                w for w in st.session_state['missed_words'] 
-                if w['WORD_FRENCH'] != current_row['WORD_FRENCH']
-            ]
+        state['feedback'] = (True, correct_answer)
     else:
-        state['answers_history'].append({'word': current_row['WORD_FRENCH'], 'result': 'Wrong'})
-        # 如果不是錯題複習模式，答錯要加入錯題本 (避免重複加入)
-        if state['mode'] != 'missed_review':
-            existing_words = [w['WORD_FRENCH'] for w in st.session_state['missed_words']]
-            if current_row['WORD_FRENCH'] not in existing_words:
-                st.session_state['missed_words'].append(current_row.to_dict())
-
-    state['show_feedback'] = True
+        state['wrong_answers'].append(current_q)
+        state['feedback'] = (False, correct_answer)
+    
+    state['submitted'] = True
 
 def next_question():
-    """進入下一題"""
-    state = st.session_state['quiz_state']
+    state = st.session_state.quiz_state
     state['current_index'] += 1
-    state['show_feedback'] = False
-    state['last_user_input'] = ""
+    state['submitted'] = False
+    state['user_answer'] = ""
+    state['feedback'] = None
+
+def restart_quiz_with_mistakes():
+    # 使用錯題列表重新開始
+    mistakes = st.session_state.quiz_state['wrong_answers']
+    q_type = st.session_state.quiz_state['quiz_type']
+    
+    if not mistakes:
+        return
+
+    # 將 list of dict 轉回 DataFrame 以便使用 sample (雖然這邊不需要 sample)
+    # 這裡直接重置 state 即可
+    st.session_state.quiz_state = {
+        'active': True,
+        'questions': mistakes, # 直接用錯題當題庫
+        'current_index': 0,
+        'score': 0,
+        'wrong_answers': [],
+        'submitted': False,
+        'user_answer': "",
+        'feedback': None,
+        'quiz_type': q_type
+    }
 
 # ==========================================
-# 4. 介面佈局
+# 5. 側邊欄設計
 # ==========================================
-
-# --- 側邊欄 ---
 with st.sidebar:
-    st.header("功能選單")
-    app_mode = st.radio("選擇模式", ["📖 單字列表", "📝 開始測驗", "📕 錯題本"])
+    st.title("🇫🇷 法語助手")
+    st.markdown(f"<p style='color:{COLORS['teal']}; font-size:0.9rem;'>Design Edition 2024</p>", unsafe_allow_html=True)
     
-    st.divider()
-    st.metric("錯題本數量", len(st.session_state['missed_words']))
-    if st.button("清除所有錯題"):
-        st.session_state['missed_words'] = []
-        st.rerun()
+    # 模式選擇
+    with st.expander("📌 模式選擇 (Mode)", expanded=True):
+        mode = st.radio(
+            "請選擇功能",
+            ["📖 單字卡列表", "📝 測驗挑戰"],
+            label_visibility="collapsed"
+        )
+    
+    # 資料狀態
+    st.markdown("---")
+    st.subheader("📊 題庫狀態")
+    total_words = len(df)
+    st.markdown(f"<h3 style='color:white; margin:0;'>{total_words} <span style='font-size:0.8rem'>words</span></h3>", unsafe_allow_html=True)
+    
+    # 如果是測驗模式，顯示測驗設定
+    if mode == "📝 測驗挑戰":
+        with st.expander("⚙️ 測驗設定", expanded=True):
+            quiz_type = st.selectbox(
+                "測驗類型",
+                ["(1) 單字拚寫 (看中文寫法文)", "(2) 單字填空 (挖空練習)", "(3) 例句填空"]
+            )
+            num_q = st.selectbox("每組題數", [10, 20, 30], index=1)
+            
+            if st.button("🚀 開始測驗", type="primary"):
+                start_quiz(df, quiz_type, num_q)
 
-# --- 主頁面邏輯 ---
+# ==========================================
+# 6. 主畫面邏輯
+# ==========================================
 
-if app_mode == "📖 單字列表":
-    st.title("📖 法文單字總表")
-    st.dataframe(df[['WORD_FRENCH', 'POS', 'DEFINITION_CH', 'EXAMPLE_FULL']], use_container_width=True)
-
-elif app_mode == "📕 錯題本":
-    st.title("📕 我的錯題本")
-    if len(st.session_state['missed_words']) == 0:
-        st.info("目前沒有錯題，太棒了！")
+# --- 畫面 A: 單字列表 ---
+if mode == "📖 單字卡列表":
+    st.title("📖 單字列表清單")
+    
+    # 搜尋列
+    search_term = st.text_input("🔍 搜尋單字或定義...", "").lower()
+    
+    # 篩選資料
+    if search_term:
+        filtered_df = df[
+            df['WORD_FRENCH'].str.lower().str.contains(search_term) | 
+            df['DEFINITION_CH'].str.contains(search_term)
+        ]
     else:
-        missed_df = pd.DataFrame(st.session_state['missed_words'])
-        st.dataframe(missed_df[['WORD_FRENCH', 'DEFINITION_CH', 'EXAMPLE_FULL']], use_container_width=True)
+        filtered_df = df
 
-elif app_mode == "📝 開始測驗":
-    state = st.session_state['quiz_state']
+    st.markdown(f"<p style='color:gray'>顯示 {len(filtered_df)} 筆資料</p>", unsafe_allow_html=True)
+
+    # 卡片顯示
+    for index, row in filtered_df.iterrows():
+        # 自定義 Header 顯示格式
+        pos_color = COLORS['teal'] if 'n' in row['POS'] else COLORS['orange'] # 名詞青色，其他橘色
+        header_text = f"{row['WORD_FRENCH']}  |  {row['POS']}  |  {row['DEFINITION_CH']}"
+        
+        with st.expander(header_text):
+            # 內容區塊
+            st.markdown(f"**例句：**")
+            # 這裡簡單處理 highlight，實際可更複雜
+            example_html = f"""
+            <div style="background-color: #fffcf2; padding: 15px; border-left: 5px solid {COLORS['yellow']}; border-radius: 5px;">
+                <p style="font-size: 1.1rem; color: {COLORS['dark_teal']}; font-style: italic; margin:0;">
+                    {row['EXAMPLE_FULL']}
+                </p>
+            </div>
+            """
+            st.markdown(example_html, unsafe_allow_html=True)
+
+# --- 畫面 B: 測驗模式 ---
+elif mode == "📝 測驗挑戰":
+    state = st.session_state.quiz_state
     
-    # --- 如果測驗未開始，顯示設定畫面 ---
+    # 如果還沒按開始，顯示歡迎畫面
     if not state['active']:
-        st.title("📝 選擇測驗模式")
+        st.markdown("""
+        <div style="text-align: center; padding: 50px;">
+            <h1 style="color: #264653;">準備好了嗎？</h1>
+            <p style="font-size: 1.2rem;">請從左側側邊欄點擊 <b>「🚀 開始測驗」</b></p>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    # 如果測驗結束 (Index 超出範圍)
+    elif state['current_index'] >= len(state['questions']):
+        # 結算畫面
+        score = state['score']
+        total = len(state['questions'])
+        percentage = int((score / total) * 100)
         
+        st.title("🎉 測驗完成！")
+        
+        # 成績看板
+        st.markdown(f"""
+        <div style="background: linear-gradient(135deg, {COLORS['teal']}, {COLORS['dark_teal']}); 
+                    padding: 30px; border-radius: 20px; color: white; text-align: center; margin-bottom: 30px;">
+            <h3 style="color:white; opacity:0.8;">最終得分</h3>
+            <h1 style="font-size: 4rem; margin: 10px 0; color: {COLORS['yellow']}">{score} <span style="font-size: 2rem; color:white;">/ {total}</span></h1>
+            <div style="background: rgba(255,255,255,0.2); display: inline-block; padding: 5px 15px; border-radius: 20px;">
+                正確率: {percentage}%
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+        
+        # 錯題練習按鈕
         col1, col2 = st.columns(2)
-        with col1:
-            if st.button("🔤 (1-1) 單字拼寫 (看中文拼法文)", use_container_width=True):
-                reset_quiz('spelling', df)
+        if state['wrong_answers']:
+            if col1.button("🔄 練習錯題 (Review Mistakes)"):
+                restart_quiz_with_mistakes()
                 st.rerun()
-            
-            if st.button("🧩 (2) 單字填空 (補全單字)", use_container_width=True):
-                reset_quiz('partial', df)
-                st.rerun()
-
-        with col2:
-            if st.button("✍️ (3) 例句填空 (依上下文填詞)", use_container_width=True):
-                reset_quiz('sentence', df)
-                st.rerun()
-                
-            if st.button("🔄 (1-2) 錯題練習 (複習錯字)", use_container_width=True):
-                if len(st.session_state['missed_words']) == 0:
-                    st.warning("錯題本是空的！先去練習別的模式吧。")
-                else:
-                    missed_df = pd.DataFrame(st.session_state['missed_words'])
-                    reset_quiz('missed_review', missed_df)
-                    st.rerun()
-
-    # --- 測驗進行中 ---
-    elif state['current_index'] < len(state['data']):
-        current_row = state['data'].iloc[state['current_index']]
-        total_q = len(state['data'])
-        
-        # 標題區
-        st.title(f"問題 {state['current_index'] + 1} / {total_q}")
-        st.progress((state['current_index']) / total_q)
-        st.caption(f"目前得分: {state['score']}")
-
-        # 顯示題目 (根據模式不同)
-        st.markdown("### 請回答：")
-        
-        question_text = ""
-        hint_text = ""
-        
-        if state['mode'] in ['spelling', 'missed_review']:
-            # 模式 1: 給中文，拼法文
-            st.info(f"中文解釋： **{current_row['DEFINITION_CH']}**")
-            st.text(f"詞性：{current_row['POS']}")
-            
-        elif state['mode'] == 'partial':
-            # 模式 2: 單字挖空
-            masked = mask_word(current_row['WORD_FRENCH'])
-            st.header(f"🔤 {masked}")
-            st.text(f"中文解釋：{current_row['DEFINITION_CH']}")
-            
-        elif state['mode'] == 'sentence':
-            # 模式 3: 例句填空
-            st.info(f"例句： **{current_row['EXAMPLE_BLANKED']}**")
-            st.text(f"中文解釋：{current_row['DEFINITION_CH']}")
-
-        # 作答區與回饋區
-        if not state['show_feedback']:
-            # 輸入框 (綁定 key 以便清空)
-            user_input = st.text_input("請輸入法文單字/詞彙", key="input_box")
-            
-            if st.button("送出答案", type="primary"):
-                state['last_user_input'] = user_input # 保存輸入
-                check_answer() # 核對
-                st.rerun() # 重整顯示回饋
         else:
-            # 顯示回饋
-            st.text_input("您的答案", value=state['last_user_input'], disabled=True)
+            col1.success("太強了！全對！ 🎉")
             
-            correct_word = current_row['BLANK_WORD'] if state['mode'] == 'sentence' else current_row['WORD_FRENCH']
+        if col2.button("🏠 回到首頁"):
+            state['active'] = False
+            st.rerun()
+
+        # 答題列表回顧
+        st.subheader("📝 答題回顧")
+        for q in state['questions']:
+            # 判斷這題是否在錯題列表中 (利用 WORD_FRENCH 作為 ID 比較簡單，雖不嚴謹)
+            is_wrong = any(w['WORD_FRENCH'] == q['WORD_FRENCH'] for w in state['wrong_answers'])
             
-            # 判斷剛才的結果 (看歷史記錄最後一筆)
-            last_result = state['answers_history'][-1]['result']
-            
-            if last_result == 'Correct':
-                st.success(f"✅ 答對了！正確答案是：{correct_word}")
+            if is_wrong:
+                st.error(f"❌ {q['WORD_FRENCH']} ({q['DEFINITION_CH']})")
             else:
-                st.error(f"❌ 答錯了！正確答案是：{correct_word}")
+                st.success(f"✅ {q['WORD_FRENCH']} ({q['DEFINITION_CH']})")
+
+    # 測驗進行中
+    else:
+        current_q = state['questions'][state['current_index']]
+        q_type_str = state['quiz_type']
+        
+        # 進度條
+        progress = (state['current_index'] + 1) / len(state['questions'])
+        st.progress(progress)
+        
+        col_info1, col_info2 = st.columns([1,1])
+        col_info1.markdown(f"**第 {state['current_index'] + 1} / {len(state['questions'])} 題**")
+        col_info2.markdown(f"<div style='text-align:right; color:{COLORS['teal']}; font-weight:bold;'>Score: {state['score']}</div>", unsafe_allow_html=True)
+
+        # 顯示題目卡片
+        st.markdown(f"""
+        <div style="background-color: white; border: 2px solid #eee; border-radius: 20px; padding: 40px; text-align: center; margin: 20px 0; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+            <p style="color: {COLORS['orange']}; font-weight: bold; letter-spacing: 2px; font-size: 0.9rem;">QUESTION</p>
+            <h2 style="color: {COLORS['dark_teal']}; font-size: 2.5rem; margin-top: 10px;">
+                {
+                    current_q['DEFINITION_CH'] if "單字拚寫" in q_type_str else 
+                    mask_word(current_q['WORD_FRENCH']) if "單字填空" in q_type_str else 
+                    current_q['EXAMPLE_BLANKED']
+                }
+            </h2>
+            <p style="color: gray; margin-top: 10px;">
+                {current_q['POS'] if "單字拚寫" in q_type_str else current_q['DEFINITION_CH']}
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        # 作答區 (利用 Form 避免 Enter 直接送出導致刷新問題)
+        placeholder = st.empty()
+        
+        # 如果還沒送出答案
+        if not state['submitted']:
+            with placeholder.form(key=f"q_form_{state['current_index']}"):
+                user_val = st.text_input("您的答案 (請輸入法文):", key="input_answer")
+                submit_btn = st.form_submit_button("送出答案")
                 
-            # 顯示完整例句作為補充學習
-            st.markdown(f"**完整例句：** {current_row['EXAMPLE_FULL']}")
+                if submit_btn:
+                    state['user_answer'] = user_val
+                    check_answer()
+                    st.rerun()
+        
+        # 如果已送出答案 -> 顯示回饋與下一題按鈕
+        else:
+            is_correct, correct_ans = state['feedback']
+            
+            if is_correct:
+                st.success("🎉 Correct! 答對了！")
+            else:
+                st.error(f"❌ Wrong! 正確答案是： {correct_ans}")
+                st.markdown(f"您輸入的是： {state['user_answer']}")
             
             if st.button("下一題 ➡️", type="primary"):
                 next_question()
                 st.rerun()
-
-    # --- 測驗結束結算畫面 ---
-    else:
-        st.balloons()
-        st.title("🎉 測驗結束！")
-        final_score = state['score']
-        total = len(state['data'])
-        
-        st.metric(label="最終得分", value=f"{final_score} / {total}", delta=f"{int(final_score/total*100)}%")
-        
-        st.subheader("本次答題檢討")
-        
-        # 整理結算表
-        results = []
-        for i, row in state['data'].iterrows():
-            res = state['answers_history'][i]['result']
-            icon = "✅" if res == 'Correct' else "❌"
-            results.append({
-                "單字": row['WORD_FRENCH'],
-                "中文": row['DEFINITION_CH'],
-                "結果": icon
-            })
-        st.table(pd.DataFrame(results))
-        
-        if st.button("回到主選單"):
-            state['active'] = False
-            st.rerun()
