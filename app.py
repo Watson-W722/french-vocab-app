@@ -7,18 +7,16 @@ import re
 # ==========================================
 # 1. 設定與 CSS 樣式 (Design System)
 # ==========================================
-st.set_page_config(page_title="法語助手 - Blue Edition", page_icon="🇫🇷", layout="wide")
+st.set_page_config(page_title="法語助手 - Design Edition", page_icon="🇫🇷", layout="wide")
 
-# 更新：使用您上傳圖片中的藍色系色票
+# 定義色票 (配合您的圖片)
 COLORS = {
-    "dark_blue": "#123F68",   # Color 01 (側邊欄背景、主要文字)
-    "blue": "#0D5897",        # Color 02 (主要按鈕)
-    "light_blue": "#1C8DDB",  # Color 03 (次要強調)
-    "pale_blue": "#85C5F4",   # Color 04 (裝飾、邊框)
-    "bg_light": "#E2EFFC",    # Color 05 (網頁背景)
-    "white": "#FFFFFF",
-    "red": "#E76F51",         # 錯誤提示色
-    "orange": "#FF8000"       # ★ 新增：使用者指定的橘色 (用於側邊欄標題)
+    "dark_teal": "#264653",
+    "teal": "#2a9d8f",
+    "yellow": "#e9c46a",
+    "orange": "#f4a261",
+    "red": "#e76f51",
+    "bg_light": "#f8f9fa"
 }
 
 # 注入自定義 CSS
@@ -27,94 +25,61 @@ st.markdown(f"""
     /* 全域字體與背景 */
     .stApp {{
         background-color: {COLORS['bg_light']};
-        color: {COLORS['dark_blue']};
+        color: {COLORS['dark_teal']};
     }}
     
-    /* --- 側邊欄 (Sidebar) 樣式 --- */
+    /* 側邊欄優化 */
     section[data-testid="stSidebar"] {{
-        background-color: {COLORS['dark_blue']};
+        background-color: {COLORS['dark_teal']};
     }}
-    
-    /* 側邊欄標題顏色 (H1-H3) */
     section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] h2, section[data-testid="stSidebar"] h3 {{
-        color: {COLORS['pale_blue']} !important;
+        color: {COLORS['yellow']} !important;
+    }}
+    section[data-testid="stSidebar"] p, section[data-testid="stSidebar"] label {{
+        color: white !important;
+        font-size: 1.1rem !important;
     }}
     
-    /* 側邊欄一般文字 (Label, p) - 設為白色以利閱讀 */
-    /* 注意：這會影響到所有側邊欄文字，包含 Expander 內的文字，所以下面需要覆寫 Expander 的設定 */
-    section[data-testid="stSidebar"] p, section[data-testid="stSidebar"] label, section[data-testid="stSidebar"] span {{
-        color: {COLORS['white']} !important;
-        font-size: 1.05rem !important;
-    }}
-
-    /* ★★★ 關鍵修正 1：側邊欄內的 Expander (收合選單) 標題顏色 ★★★ */
-    /* 強制將「模式選擇」與「測驗設定」這些標題改為橘色，並覆寫上面的白色設定 */
-    section[data-testid="stSidebar"] .streamlit-expanderHeader p, 
-    section[data-testid="stSidebar"] .streamlit-expanderHeader span {{
-        color: {COLORS['orange']} !important;
-        font-weight: bold;
-    }}
-    /* 修正 Expander 的箭頭圖示顏色也為橘色 */
-    section[data-testid="stSidebar"] .streamlit-expanderHeader svg {{
-        fill: {COLORS['orange']} !important;
-    }}
-
-    /* ★★★ 關鍵修正 2：側邊欄內的「輸入框」與「下拉選單」文字顏色 ★★★ */
-    /* 強制將輸入框內的文字改回深藍色，避免白字配白底看不見 */
-    section[data-testid="stSidebar"] div[data-baseweb="select"] div,
-    section[data-testid="stSidebar"] input {{
-        color: {COLORS['dark_blue']} !important;
-    }}
-    /* 修正下拉選單的箭頭圖示顏色 */
-    section[data-testid="stSidebar"] div[data-baseweb="select"] svg {{
-        fill: {COLORS['dark_blue']} !important;
-    }}
-    
-    /* --- 輸入元件優化 (Rounded Inputs) --- */
+    /* 輸入框圓角化 */
     .stTextInput input, .stSelectbox div[data-baseweb="select"] > div {{
         border-radius: 12px;
-        border: 2px solid {COLORS['pale_blue']}; /* 淺藍邊框 */
+        border: 2px solid #e2e8f0;
         padding: 10px;
-        background-color: {COLORS['white']};
     }}
     .stTextInput input:focus {{
-        border-color: {COLORS['blue']};
-        box-shadow: 0 0 0 1px {COLORS['blue']};
+        border-color: {COLORS['teal']};
+        box-shadow: 0 0 0 1px {COLORS['teal']};
     }}
     
-    /* --- 按鈕樣式 (Primary - Blue) --- */
+    /* 按鈕樣式 (Primary - Teal) */
     div.stButton > button {{
         width: 100%;
         border-radius: 12px;
         font-weight: bold;
-        border: 2px solid {COLORS['dark_blue']};
-        color: {COLORS['dark_blue']};
-        background-color: {COLORS['white']};
+        border: 2px solid {COLORS['dark_teal']};
+        color: {COLORS['dark_teal']};
         transition: all 0.3s;
     }}
     div.stButton > button:hover {{
-        background-color: {COLORS['blue']};
-        border-color: {COLORS['blue']};
-        color: {COLORS['white']};
-    }}
-    div.stButton > button:active {{
-        transform: scale(0.98);
+        border-color: {COLORS['red']};
+        color: {COLORS['red']};
     }}
     
-    /* --- Expander (卡片) 優化 --- */
-    /* 這是全域設定，主要影響主畫面的單字卡 */
+    /* 特殊按鈕類別 - 需要透過 key 識別或是特定位置 */
+    
+    /* Expander (卡片) 優化 */
     .streamlit-expanderHeader {{
-        background-color: {COLORS['white']};
+        background-color: white;
         border-radius: 10px;
-        border: 1px solid {COLORS['pale_blue']};
+        border: 1px solid #eee;
         font-size: 1.1rem;
         font-weight: 600;
-        color: {COLORS['dark_blue']};
+        color: {COLORS['dark_teal']};
     }}
     
-    /* --- 進度條顏色 --- */
+    /* 進度條顏色 */
     .stProgress > div > div > div > div {{
-        background-image: linear-gradient(to right, {COLORS['light_blue']}, {COLORS['blue']});
+        background-image: linear-gradient(to right, {COLORS['teal']}, {COLORS['yellow']});
     }}
     
 </style>
@@ -124,7 +89,7 @@ st.markdown(f"""
 # 2. 資料處理與 Google Sheets 連線
 # ==========================================
 
-# 模擬資料
+# 模擬資料 (若還沒連上 Google Sheets 先用這個測試)
 def get_mock_data():
     data = {
         "WORD_FRENCH": ["Bonjour", "Manger", "Voiture", "Chat", "Pomme", "Maison", "Livre", "Rouge", "Petit", "Grand"],
@@ -143,15 +108,20 @@ def get_mock_data():
     }
     return pd.DataFrame(data)
 
-# 正式連線函式
-@st.cache_data(ttl=600)
+# 正式連線函式 (使用快取避免延遲)
+@st.cache_data(ttl=600)  # TTL=600秒 (10分鐘) 自動刷新，防止連線過於頻繁
 def load_data(use_mock=True):
     if use_mock:
         return get_mock_data()
     
+    # --- Google Sheets 連線設定區 ---
+    # 實際部署時，請在 .streamlit/secrets.toml 設定您的 GCP 憑證或公開連結
+    # 這裡示範使用 st-gsheets-connection (需在 requirements.txt 加入 st-gsheets-connection)
     try:
         from streamlit_gsheets import GSheetsConnection
         conn = st.connection("gsheets", type=GSheetsConnection)
+        # 讀取 Google Sheet (預設讀取第一張工作表)
+        # 記得要在 secrets.toml 中設定 [connections.gsheets] spreadsheet = "您的試算表網址"
         df = conn.read()
         return df
     except Exception as e:
@@ -159,8 +129,8 @@ def load_data(use_mock=True):
         return get_mock_data()
 
 # ------------------------------------
-# 設定：是否使用假資料 (正式上線請改為 False)
-USE_MOCK_DATA = False 
+# 設定：是否使用假資料 (測試完成後改成 False)
+USE_MOCK_DATA = True 
 # ------------------------------------
 
 df = load_data(USE_MOCK_DATA)
@@ -170,15 +140,15 @@ df = load_data(USE_MOCK_DATA)
 # ==========================================
 if 'quiz_state' not in st.session_state:
     st.session_state.quiz_state = {
-        'active': False,
-        'questions': [],
-        'current_index': 0,
-        'score': 0,
-        'wrong_answers': [],
-        'submitted': False,
-        'user_answer': "",
-        'feedback': None,
-        'quiz_type': ""
+        'active': False,          # 是否正在測驗中
+        'questions': [],          # 題目列表
+        'current_index': 0,       # 目前第幾題
+        'score': 0,               # 得分
+        'wrong_answers': [],      # 錯題列表 (儲存 row dict)
+        'submitted': False,       # 當前題目是否已送出答案
+        'user_answer': "",        # 使用者輸入
+        'feedback': None,         # 回饋訊息 (True/False, CorrectAnswer)
+        'quiz_type': ""           # 測驗類型
     }
 
 # ==========================================
@@ -186,6 +156,7 @@ if 'quiz_state' not in st.session_state:
 # ==========================================
 
 def start_quiz(dataset, q_type, num_questions=20):
+    # 隨機選題
     sample_size = min(len(dataset), num_questions)
     questions = dataset.sample(n=sample_size).to_dict('records')
     
@@ -202,9 +173,11 @@ def start_quiz(dataset, q_type, num_questions=20):
     }
 
 def mask_word(word):
+    """將單字隨機挖空 (保留首尾，中間挖空 50%)"""
     if len(word) <= 2: return "_" * len(word)
     chars = list(word)
     num_to_mask = max(1, int(len(word) * 0.5))
+    # 排除首尾索引
     indices = list(range(1, len(word) - 1))
     mask_indices = random.sample(indices, min(len(indices), num_to_mask))
     
@@ -222,6 +195,7 @@ def check_answer():
     user_input = state['user_answer'].strip()
     correct_answer = current_q['WORD_FRENCH']
     
+    # 簡單的標準化比對 (可選擇是否嚴格比對重音)
     is_correct = user_input.lower() == correct_answer.lower()
     
     if is_correct:
@@ -241,15 +215,18 @@ def next_question():
     state['feedback'] = None
 
 def restart_quiz_with_mistakes():
+    # 使用錯題列表重新開始
     mistakes = st.session_state.quiz_state['wrong_answers']
     q_type = st.session_state.quiz_state['quiz_type']
     
     if not mistakes:
         return
 
+    # 將 list of dict 轉回 DataFrame 以便使用 sample (雖然這邊不需要 sample)
+    # 這裡直接重置 state 即可
     st.session_state.quiz_state = {
         'active': True,
-        'questions': mistakes,
+        'questions': mistakes, # 直接用錯題當題庫
         'current_index': 0,
         'score': 0,
         'wrong_answers': [],
@@ -264,9 +241,9 @@ def restart_quiz_with_mistakes():
 # ==========================================
 with st.sidebar:
     st.title("🇫🇷 法語助手")
-    # 這裡使用新定義的 orange
-    st.markdown(f"<p style='color:{COLORS['orange']}; font-size:0.9rem;'>Blue Edition 2024</p>", unsafe_allow_html=True)
+    st.markdown(f"<p style='color:{COLORS['teal']}; font-size:0.9rem;'>Design Edition 2024</p>", unsafe_allow_html=True)
     
+    # 模式選擇
     with st.expander("📌 模式選擇 (Mode)", expanded=True):
         mode = st.radio(
             "請選擇功能",
@@ -274,15 +251,15 @@ with st.sidebar:
             label_visibility="collapsed"
         )
     
+    # 資料狀態
     st.markdown("---")
     st.subheader("📊 題庫狀態")
     total_words = len(df)
-    # 題庫狀態的數字也使用橘色強調
-    st.markdown(f"<h3 style='color:{COLORS['orange']}; margin:0;'>{total_words} <span style='font-size:0.8rem; opacity:0.8'>words</span></h3>", unsafe_allow_html=True)
+    st.markdown(f"<h3 style='color:white; margin:0;'>{total_words} <span style='font-size:0.8rem'>words</span></h3>", unsafe_allow_html=True)
     
+    # 如果是測驗模式，顯示測驗設定
     if mode == "📝 測驗挑戰":
         with st.expander("⚙️ 測驗設定", expanded=True):
-            # 這裡的文字現在應該可以清楚看見了
             quiz_type = st.selectbox(
                 "測驗類型",
                 ["(1) 單字拚寫 (看中文寫法文)", "(2) 單字填空 (挖空練習)", "(3) 例句填空"]
@@ -300,8 +277,10 @@ with st.sidebar:
 if mode == "📖 單字卡列表":
     st.title("📖 單字列表清單")
     
+    # 搜尋列
     search_term = st.text_input("🔍 搜尋單字或定義...", "").lower()
     
+    # 篩選資料
     if search_term:
         filtered_df = df[
             df['WORD_FRENCH'].str.lower().str.contains(search_term) | 
@@ -310,27 +289,21 @@ if mode == "📖 單字卡列表":
     else:
         filtered_df = df
 
-    st.markdown(f"<p style='color:{COLORS['dark_blue']}; opacity:0.7'>顯示 {len(filtered_df)} 筆資料</p>", unsafe_allow_html=True)
+    st.markdown(f"<p style='color:gray'>顯示 {len(filtered_df)} 筆資料</p>", unsafe_allow_html=True)
 
+    # 卡片顯示
     for index, row in filtered_df.iterrows():
-        # 配色邏輯：名詞用深藍，動詞用亮藍，其他用淺藍
-        if 'n' in row['POS']:
-            pos_color = COLORS['dark_blue']
-            bg_badge = COLORS['pale_blue']
-        elif 'v' in row['POS']:
-            pos_color = COLORS['blue']
-            bg_badge = "#E3F2FD" # 淺藍背景
-        else:
-            pos_color = "#555"
-            bg_badge = "#F5F5F5"
-
+        # 自定義 Header 顯示格式
+        pos_color = COLORS['teal'] if 'n' in row['POS'] else COLORS['orange'] # 名詞青色，其他橘色
         header_text = f"{row['WORD_FRENCH']}  |  {row['POS']}  |  {row['DEFINITION_CH']}"
         
         with st.expander(header_text):
+            # 內容區塊
             st.markdown(f"**例句：**")
+            # 這裡簡單處理 highlight，實際可更複雜
             example_html = f"""
-            <div style="background-color: {COLORS['white']}; padding: 15px; border-left: 5px solid {COLORS['light_blue']}; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
-                <p style="font-size: 1.1rem; color: {COLORS['dark_blue']}; font-style: italic; margin:0;">
+            <div style="background-color: #fffcf2; padding: 15px; border-left: 5px solid {COLORS['yellow']}; border-radius: 5px;">
+                <p style="font-size: 1.1rem; color: {COLORS['dark_teal']}; font-style: italic; margin:0;">
                     {row['EXAMPLE_FULL']}
                 </p>
             </div>
@@ -341,33 +314,37 @@ if mode == "📖 單字卡列表":
 elif mode == "📝 測驗挑戰":
     state = st.session_state.quiz_state
     
+    # 如果還沒按開始，顯示歡迎畫面
     if not state['active']:
-        st.markdown(f"""
+        st.markdown("""
         <div style="text-align: center; padding: 50px;">
-            <h1 style="color: {COLORS['dark_blue']};">準備好了嗎？</h1>
-            <p style="font-size: 1.2rem; color: {COLORS['blue']};">請從左側側邊欄點擊 <b>「🚀 開始測驗」</b></p>
+            <h1 style="color: #264653;">準備好了嗎？</h1>
+            <p style="font-size: 1.2rem;">請從左側側邊欄點擊 <b>「🚀 開始測驗」</b></p>
         </div>
         """, unsafe_allow_html=True)
     
+    # 如果測驗結束 (Index 超出範圍)
     elif state['current_index'] >= len(state['questions']):
+        # 結算畫面
         score = state['score']
         total = len(state['questions'])
         percentage = int((score / total) * 100)
         
         st.title("🎉 測驗完成！")
         
-        # 藍色系成績看板
+        # 成績看板
         st.markdown(f"""
-        <div style="background: linear-gradient(135deg, {COLORS['blue']}, {COLORS['dark_blue']}); 
-                    padding: 30px; border-radius: 20px; color: white; text-align: center; margin-bottom: 30px; box-shadow: 0 10px 20px rgba(18, 63, 104, 0.2);">
-            <h3 style="color:{COLORS['pale_blue']}; opacity:0.9;">最終得分</h3>
-            <h1 style="font-size: 4rem; margin: 10px 0; color: white">{score} <span style="font-size: 2rem; color:{COLORS['pale_blue']};">/ {total}</span></h1>
+        <div style="background: linear-gradient(135deg, {COLORS['teal']}, {COLORS['dark_teal']}); 
+                    padding: 30px; border-radius: 20px; color: white; text-align: center; margin-bottom: 30px;">
+            <h3 style="color:white; opacity:0.8;">最終得分</h3>
+            <h1 style="font-size: 4rem; margin: 10px 0; color: {COLORS['yellow']}">{score} <span style="font-size: 2rem; color:white;">/ {total}</span></h1>
             <div style="background: rgba(255,255,255,0.2); display: inline-block; padding: 5px 15px; border-radius: 20px;">
                 正確率: {percentage}%
             </div>
         </div>
         """, unsafe_allow_html=True)
         
+        # 錯題練習按鈕
         col1, col2 = st.columns(2)
         if state['wrong_answers']:
             if col1.button("🔄 練習錯題 (Review Mistakes)"):
@@ -380,44 +357,51 @@ elif mode == "📝 測驗挑戰":
             state['active'] = False
             st.rerun()
 
+        # 答題列表回顧
         st.subheader("📝 答題回顧")
         for q in state['questions']:
+            # 判斷這題是否在錯題列表中 (利用 WORD_FRENCH 作為 ID 比較簡單，雖不嚴謹)
             is_wrong = any(w['WORD_FRENCH'] == q['WORD_FRENCH'] for w in state['wrong_answers'])
+            
             if is_wrong:
                 st.error(f"❌ {q['WORD_FRENCH']} ({q['DEFINITION_CH']})")
             else:
                 st.success(f"✅ {q['WORD_FRENCH']} ({q['DEFINITION_CH']})")
 
+    # 測驗進行中
     else:
         current_q = state['questions'][state['current_index']]
         q_type_str = state['quiz_type']
         
+        # 進度條
         progress = (state['current_index'] + 1) / len(state['questions'])
         st.progress(progress)
         
         col_info1, col_info2 = st.columns([1,1])
         col_info1.markdown(f"**第 {state['current_index'] + 1} / {len(state['questions'])} 題**")
-        col_info2.markdown(f"<div style='text-align:right; color:{COLORS['blue']}; font-weight:bold;'>Score: {state['score']}</div>", unsafe_allow_html=True)
+        col_info2.markdown(f"<div style='text-align:right; color:{COLORS['teal']}; font-weight:bold;'>Score: {state['score']}</div>", unsafe_allow_html=True)
 
-        # 題目卡片
+        # 顯示題目卡片
         st.markdown(f"""
-        <div style="background-color: {COLORS['white']}; border: 2px solid {COLORS['pale_blue']}; border-radius: 20px; padding: 40px; text-align: center; margin: 20px 0; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
-            <p style="color: {COLORS['light_blue']}; font-weight: bold; letter-spacing: 2px; font-size: 0.9rem;">QUESTION</p>
-            <h2 style="color: {COLORS['dark_blue']}; font-size: 2.5rem; margin-top: 10px;">
+        <div style="background-color: white; border: 2px solid #eee; border-radius: 20px; padding: 40px; text-align: center; margin: 20px 0; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+            <p style="color: {COLORS['orange']}; font-weight: bold; letter-spacing: 2px; font-size: 0.9rem;">QUESTION</p>
+            <h2 style="color: {COLORS['dark_teal']}; font-size: 2.5rem; margin-top: 10px;">
                 {
                     current_q['DEFINITION_CH'] if "單字拚寫" in q_type_str else 
                     mask_word(current_q['WORD_FRENCH']) if "單字填空" in q_type_str else 
                     current_q['EXAMPLE_BLANKED']
                 }
             </h2>
-            <p style="color: #666; margin-top: 10px;">
+            <p style="color: gray; margin-top: 10px;">
                 {current_q['POS'] if "單字拚寫" in q_type_str else current_q['DEFINITION_CH']}
             </p>
         </div>
         """, unsafe_allow_html=True)
 
+        # 作答區 (利用 Form 避免 Enter 直接送出導致刷新問題)
         placeholder = st.empty()
         
+        # 如果還沒送出答案
         if not state['submitted']:
             with placeholder.form(key=f"q_form_{state['current_index']}"):
                 user_val = st.text_input("您的答案 (請輸入法文):", key="input_answer")
@@ -428,8 +412,10 @@ elif mode == "📝 測驗挑戰":
                     check_answer()
                     st.rerun()
         
+        # 如果已送出答案 -> 顯示回饋與下一題按鈕
         else:
             is_correct, correct_ans = state['feedback']
+            
             if is_correct:
                 st.success("🎉 Correct! 答對了！")
             else:
