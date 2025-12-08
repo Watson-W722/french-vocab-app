@@ -44,20 +44,6 @@ st.markdown(f"""
         font-size: 1.1rem !important;
     }}
     
-    /* ★★★ 修正 1：側邊欄 Expander (收合選單) 標題顏色 ★★★ */
-    /* 強制將「模式選擇」與「測驗設定」標題改為橘色 */
-    section[data-testid="stSidebar"] .streamlit-expanderHeader p,
-    section[data-testid="stSidebar"] .streamlit-expanderHeader span {{
-        color: {COLORS['orange']} !important;
-        font-weight: bold !important;
-    }}
-    /* 修正 Expander 的箭頭圖示也為橘色 */
-    section[data-testid="stSidebar"] .streamlit-expanderHeader svg {{
-        fill: {COLORS['orange']} !important;
-    }}
-
-    /* (已移除) 修正 2 & 3：側邊欄下拉選單與輸入框設定 - 回歸預設白色文字 */
-    
     /* 主畫面輸入框圓角化 (不影響側邊欄的設定) */
     .stMain .stTextInput input, .stMain .stSelectbox div[data-baseweb="select"] > div {{
         border-radius: 12px;
@@ -259,13 +245,13 @@ with st.sidebar:
     st.title("🇫🇷 法語助手")
     st.markdown(f"<p style='color:{COLORS['teal']}; font-size:0.9rem;'>Design Edition 2024</p>", unsafe_allow_html=True)
     
-    # 模式選擇
-    with st.expander("📌 模式選擇 (Mode)", expanded=True):
-        mode = st.radio(
-            "請選擇功能",
-            ["📖 單字卡列表", "📝 測驗挑戰"],
-            label_visibility="collapsed"
-        )
+    # 1. 模式選擇 (移除 Expander，改用純文字標題)
+    st.markdown(f"<p style='color:{COLORS['orange']}; font-weight:bold; font-size:1.1rem; margin-top:20px; margin-bottom:10px;'>📌 模式選擇 (Mode)</p>", unsafe_allow_html=True)
+    mode = st.radio(
+        "請選擇功能",
+        ["📖 單字卡列表", "📝 測驗挑戰"],
+        label_visibility="collapsed"
+    )
     
     # 資料狀態
     st.markdown("---")
@@ -273,17 +259,20 @@ with st.sidebar:
     total_words = len(df)
     st.markdown(f"<h3 style='color:white; margin:0;'>{total_words} <span style='font-size:0.8rem'>words</span></h3>", unsafe_allow_html=True)
     
-    # 如果是測驗模式，顯示測驗設定
+    # 2. 測驗設定 (僅在測驗模式顯示，移除 Expander)
     if mode == "📝 測驗挑戰":
-        with st.expander("⚙️ 測驗設定", expanded=True):
-            quiz_type = st.selectbox(
-                "測驗類型",
-                ["(1) 單字拚寫 (看中文寫法文)", "(2) 單字填空 (挖空練習)", "(3) 例句填空"]
-            )
-            num_q = st.selectbox("每組題數", [10, 20, 30], index=1)
-            
-            if st.button("🚀 開始測驗", type="primary"):
-                start_quiz(df, quiz_type, num_q)
+        st.markdown("---")
+        st.markdown(f"<p style='color:{COLORS['orange']}; font-weight:bold; font-size:1.1rem; margin-top:10px; margin-bottom:10px;'>⚙️ 測驗設定</p>", unsafe_allow_html=True)
+        
+        quiz_type = st.selectbox(
+            "測驗類型",
+            ["(1) 單字拚寫 (看中文寫法文)", "(2) 單字填空 (挖空練習)", "(3) 例句填空"]
+        )
+        num_q = st.selectbox("每組題數", [10, 20, 30], index=1)
+        
+        st.markdown("<br>", unsafe_allow_html=True) # 增加一點間距
+        if st.button("🚀 開始測驗", type="primary"):
+            start_quiz(df, quiz_type, num_q)
 
 # ==========================================
 # 6. 主畫面邏輯
