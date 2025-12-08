@@ -130,7 +130,7 @@ def load_data(use_mock=True):
 
 # ------------------------------------
 # 設定：是否使用假資料 (測試完成後改成 False)
-USE_MOCK_DATA = True 
+USE_MOCK_DATA = False 
 # ------------------------------------
 
 df = load_data(USE_MOCK_DATA)
