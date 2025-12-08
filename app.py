@@ -342,9 +342,9 @@ elif mode == "📝 測驗挑戰":
         # 藍色系成績看板
         st.markdown(f"""
         <div style="background: linear-gradient(135deg, {COLORS['blue']}, {COLORS['dark_blue']}); 
-                    padding: 30px; border-radius: 20px; color: white; text-align: center; margin-bottom: 30px; box-shadow: 0 10px 20px rgba(18, 63, 104, 0.2);">
+                    padding: 30px; border-radius: 20px; color: #FF8000; text-align: center; margin-bottom: 30px; box-shadow: 0 10px 20px rgba(18, 63, 104, 0.2);">
             <h3 style="color:{COLORS['pale_blue']}; opacity:0.9;">最終得分</h3>
-            <h1 style="font-size: 4rem; margin: 10px 0; color: white">{score} <span style="font-size: 2rem; color:{COLORS['pale_blue']};">/ {total}</span></h1>
+            <h1 style="font-size: 4rem; margin: 10px 0; color: #FF8000">{score} <span style="font-size: 2rem; color:{COLORS['pale_blue']};">/ {total}</span></h1>
             <div style="background: rgba(255,255,255,0.2); display: inline-block; padding: 5px 15px; border-radius: 20px;">
                 正確率: {percentage}%
             </div>
