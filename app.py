@@ -273,7 +273,7 @@ with st.sidebar:
         st.markdown("<br>", unsafe_allow_html=True) # 增加一點間距
         if st.button("🚀 開始測驗", type="primary"):
             start_quiz(df, quiz_type, num_q)
-
+    
     # 3. 測試用重置按鈕 (增加於底部)
     st.markdown("---")
     # 此按鈕功能為清空所有狀態，相當於 F5 重新整理，方便測試後清空紀錄
