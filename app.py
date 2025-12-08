@@ -17,7 +17,8 @@ COLORS = {
     "pale_blue": "#85C5F4",   # Color 04 (裝飾、邊框)
     "bg_light": "#E2EFFC",    # Color 05 (網頁背景)
     "white": "#FFFFFF",
-    "red": "#E76F51"          # 錯誤提示色 (保留原本的紅色以示警示)
+    "red": "#E76F51",         # 錯誤提示色
+    "orange": "#FF8000"       # ★ 新增：使用者指定的橘色 (用於側邊欄標題)
 }
 
 # 注入自定義 CSS
@@ -34,18 +35,31 @@ st.markdown(f"""
         background-color: {COLORS['dark_blue']};
     }}
     
-    /* 側邊欄標題顏色 */
+    /* 側邊欄標題顏色 (H1-H3) */
     section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] h2, section[data-testid="stSidebar"] h3 {{
         color: {COLORS['pale_blue']} !important;
     }}
     
     /* 側邊欄一般文字 (Label, p) - 設為白色以利閱讀 */
+    /* 注意：這會影響到所有側邊欄文字，包含 Expander 內的文字，所以下面需要覆寫 Expander 的設定 */
     section[data-testid="stSidebar"] p, section[data-testid="stSidebar"] label, section[data-testid="stSidebar"] span {{
         color: {COLORS['white']} !important;
         font-size: 1.05rem !important;
     }}
 
-    /* ★★★ 關鍵修正：側邊欄內的「輸入框」與「下拉選單」文字顏色 ★★★ */
+    /* ★★★ 關鍵修正 1：側邊欄內的 Expander (收合選單) 標題顏色 ★★★ */
+    /* 強制將「模式選擇」與「測驗設定」這些標題改為橘色，並覆寫上面的白色設定 */
+    section[data-testid="stSidebar"] .streamlit-expanderHeader p, 
+    section[data-testid="stSidebar"] .streamlit-expanderHeader span {{
+        color: {COLORS['orange']} !important;
+        font-weight: bold;
+    }}
+    /* 修正 Expander 的箭頭圖示顏色也為橘色 */
+    section[data-testid="stSidebar"] .streamlit-expanderHeader svg {{
+        fill: {COLORS['orange']} !important;
+    }}
+
+    /* ★★★ 關鍵修正 2：側邊欄內的「輸入框」與「下拉選單」文字顏色 ★★★ */
     /* 強制將輸入框內的文字改回深藍色，避免白字配白底看不見 */
     section[data-testid="stSidebar"] div[data-baseweb="select"] div,
     section[data-testid="stSidebar"] input {{
@@ -88,6 +102,7 @@ st.markdown(f"""
     }}
     
     /* --- Expander (卡片) 優化 --- */
+    /* 這是全域設定，主要影響主畫面的單字卡 */
     .streamlit-expanderHeader {{
         background-color: {COLORS['white']};
         border-radius: 10px;
@@ -249,7 +264,8 @@ def restart_quiz_with_mistakes():
 # ==========================================
 with st.sidebar:
     st.title("🇫🇷 法語助手")
-    st.markdown(f"<p style='color:{COLORS['#FF8000']}; font-size:0.9rem;'>Blue Edition 2024</p>", unsafe_allow_html=True)
+    # 這裡使用新定義的 orange
+    st.markdown(f"<p style='color:{COLORS['orange']}; font-size:0.9rem;'>Blue Edition 2024</p>", unsafe_allow_html=True)
     
     with st.expander("📌 模式選擇 (Mode)", expanded=True):
         mode = st.radio(
@@ -261,7 +277,8 @@ with st.sidebar:
     st.markdown("---")
     st.subheader("📊 題庫狀態")
     total_words = len(df)
-    st.markdown(f"<h3 style='color:{COLORS['#FF8000']}; margin:0;'>{total_words} <span style='font-size:0.8rem; opacity:0.8'>words</span></h3>", unsafe_allow_html=True)
+    # 題庫狀態的數字也使用橘色強調
+    st.markdown(f"<h3 style='color:{COLORS['orange']}; margin:0;'>{total_words} <span style='font-size:0.8rem; opacity:0.8'>words</span></h3>", unsafe_allow_html=True)
     
     if mode == "📝 測驗挑戰":
         with st.expander("⚙️ 測驗設定", expanded=True):
