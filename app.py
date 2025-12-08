@@ -56,28 +56,7 @@ st.markdown(f"""
         fill: {COLORS['orange']} !important;
     }}
 
-    /* ★★★ 修正 2：側邊欄 下拉選單(Selectbox) 與 輸入框(Input) ★★★ */
-    /* 設定未展開時的顯示文字為橘色，背景白色 */
-    section[data-testid="stSidebar"] div[data-baseweb="select"] > div,
-    section[data-testid="stSidebar"] input {{
-        background-color: white !important;
-        color: {COLORS['orange']} !important;
-        border: 2px solid {COLORS['orange']} !important; /* 加個橘色邊框讓它更明顯 */
-        border-radius: 12px;
-    }}
-    
-    /* 設定下拉選單的箭頭顏色 */
-    section[data-testid="stSidebar"] div[data-baseweb="select"] svg {{
-        fill: {COLORS['orange']} !important;
-    }}
-
-    /* ★★★ 修正 3：下拉選單展開後的選項文字 (Popover) ★★★ */
-    /* 這是關鍵：讓選單拉下來後的選項文字也是橘色 (或深色以免白底白字) */
-    div[data-baseweb="popover"] li div, 
-    div[data-baseweb="popover"] div {{
-        color: {COLORS['orange']} !important; 
-        font-weight: bold;
-    }}
+    /* (已移除) 修正 2 & 3：側邊欄下拉選單與輸入框設定 - 回歸預設白色文字 */
     
     /* 主畫面輸入框圓角化 (不影響側邊欄的設定) */
     .stMain .stTextInput input, .stMain .stSelectbox div[data-baseweb="select"] > div {{
@@ -167,7 +146,7 @@ def load_data(use_mock=True):
 
 # ------------------------------------
 # 設定：是否使用假資料 (測試完成後改成 False)
-USE_MOCK_DATA = False 
+USE_MOCK_DATA = True 
 # ------------------------------------
 
 df = load_data(USE_MOCK_DATA)
