@@ -517,7 +517,7 @@ elif mode == "📝 測驗挑戰":
                 {
                     current_q['DEFINITION_CH'] if "單字拚寫" in q_type_str else 
                     mask_word(current_q['WORD_FRENCH']) if "單字填空" in q_type_str else 
-                    current_q['EXAMPLE_BLANKED']
+                    current_q['EXAMPLE_BLANKED'].replace("[BLANK]", "______")
                 }
             </h2>
             <p style="color: gray; margin-top: 10px;">
